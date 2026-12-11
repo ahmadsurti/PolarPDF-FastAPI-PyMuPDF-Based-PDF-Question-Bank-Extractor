@@ -1,52 +1,21 @@
-// polarpdf Service Worker for 100% Offline Capability
-const CACHE_NAME = 'polarpdf-v1';
+// Offline cache: network-first for everything same-origin (so deploys show up immediately),
+// falling back to whatever was last fetched. The /api/ extractor is never cached.
+const CACHE = 'polarpdf-v2'
 
-self.addEventListener('install', (_event) => {
-  self.skipWaiting();
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
-  );
-  self.clients.claim();
-});
-
-self.addEventListener('fetch', (event) => {
-  // Only handle http and https requests (ignore chrome-extension:, blob:, etc.)
-  if (!event.request.url.startsWith('http://') && !event.request.url.startsWith('https://')) {
-    return;
-  }
-
-  const url = new URL(event.request.url);
-
-  // Pass API extract/save calls directly to the network
-  if (url.pathname.startsWith('/api/')) {
-    return;
-  }
-
-  // Stale-while-revalidate for static assets, network-first for navigation
-  if (event.request.mode === 'navigate') {
-    event.respondWith(
-      fetch(event.request).catch(() => caches.match('/index.html'))
-    );
-    return;
-  }
-
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const networked = fetch(event.request)
-        .then((response) => {
-          if (response && response.status === 200 && response.type === 'basic') {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-          }
-          return response;
-        })
-        .catch(() => cached);
-      return cached || networked;
-    })
-  );
-});
+self.addEventListener('install', () => self.skipWaiting())
+self.addEventListener('activate', (e) =>
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())),
+)
+self.addEventListener('fetch', (e) => {
+  const { request } = e
+  const url = new URL(request.url)
+  if (request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return
+  e.respondWith(
+    fetch(request)
+      .then((res) => {
+        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(request.mode === 'navigate' ? '/' : request, copy)) }
+        return res
+      })
+      .catch(() => caches.match(request.mode === 'navigate' ? '/' : request).then((hit) => hit ?? Response.error())),
+  )
+})

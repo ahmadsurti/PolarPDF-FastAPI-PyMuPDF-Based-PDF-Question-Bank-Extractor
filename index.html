@@ -2,28 +2,33 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>polarpdf</title>
-    <meta name="description" content="polarpdf: Universal offline question bank and exam intelligence dashboard." />
+    <meta name="description" content="polarpdf: offline question bank extractor and exam study studio." />
+    <meta name="theme-color" content="#ffffff" />
     <link rel="icon" type="image/svg+xml" href="/polar-squircle.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/polar-squircle-32.png" />
-    <link rel="icon" type="image/png" sizes="192x192" href="/polar-squircle-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.json" />
-    <meta name="theme-color" content="#ffffff" />
-
-    <!-- Google Fonts: Inter, Comfortaa, Instrument Serif, Outfit, JetBrains Mono -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@300..700&family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <link rel="preload" href="/PowerDisplay-Regular.ttf" as="font" type="font/ttf" crossorigin />
+    <script>
+      // Apply the saved (or system) theme before first paint to avoid a flash.
+      try {
+        const g = (k) => localStorage.getItem('qs-' + k)
+        const d = document.documentElement
+        d.dataset.theme = g('theme') || 'polar'
+        d.dataset.mode = (g('dark') ?? String(matchMedia('(prefers-color-scheme: dark)').matches)) === 'true' ? 'dark' : 'light'
+      } catch (e) {}
+    </script>
   </head>
-  <body class="bg-[var(--background)] text-[var(--foreground)] min-h-screen font-sans antialiased">
+  <body>
     <div id="root">
-      <div style="display: flex; justify-content: center; align-items: center; min-height: 100vh;">
+      <!-- Static fallback shown until the app boots; also what directory scrapers read. -->
+      <p style="display:grid;place-items:center;min-height:100dvh;margin:0">
         <a href="https://codehype.ai/product/polarpdf?utm_source=codehype_badge" target="_blank" rel="noopener noreferrer">
-          <img src="https://codehype.ai/badges/polarpdf.svg?variant=find-us&v=20" alt="Featured on CodeHype" width="180" height="65" loading="lazy" decoding="async" style="display:inline-block;border:0;width:100%;max-width:180px;height:auto;max-height:65px;" />
+          <img src="https://codehype.ai/badges/polarpdf.svg?variant=find-us&v=20" alt="Featured on CodeHype" width="180" height="65" decoding="async" />
         </a>
-      </div>
+      </p>
     </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

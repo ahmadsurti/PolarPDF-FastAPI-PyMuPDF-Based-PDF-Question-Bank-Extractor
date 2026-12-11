@@ -1,35 +1,9 @@
-import path from 'path'
-import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
-// https://vite.dev/config/
+// In dev, Vite serves the UI on :5173 and forwards /api to the Python extractor on :5000.
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
-  resolve: {
-    alias: {
-      '@': path.resolve(import.meta.dirname, './src'),
-    },
-  },
-  server: {
-    port: 5173,
-    proxy: {
-      '/api': 'http://localhost:5000',
-      '/images': 'http://localhost:5000',
-    },
-  },
-  build: {
-    rollupOptions: {
-      output: {
-        manualChunks(id) {
-          if (id.includes('node_modules')) {
-            if (id.includes('react/') || id.includes('react-dom/')) return 'vendor-react'
-            if (id.includes('@radix-ui')) return 'vendor-radix'
-            if (id.includes('lucide-react')) return 'vendor-icons'
-            if (id.includes('@tanstack')) return 'vendor-router'
-          }
-        },
-      },
-    },
-  },
+  plugins: [react()],
+  build: { chunkSizeWarningLimit: 700 }, // the lazy-loaded sample banks are ~600 KB of JSON
+  server: { port: 5173, proxy: { '/api': 'http://localhost:5000' } },
 })
