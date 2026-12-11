@@ -3,57 +3,54 @@ import { Dialogs } from './Dialogs'
 import { useMarquee, useShortcuts } from './hooks'
 import { SelectionBar } from './SelectionBar'
 import { Sidebar } from './Sidebar'
-import { active, THEMES, useStudio } from './store'
+import { useShallow } from 'zustand/react/shallow'
+import { active, useStudio } from './store'
 import { Stream } from './Stream'
 import { CodeView, Toolbar } from './Toolbar'
-import { Icon, Logo } from './ui'
+import { Icon } from './ui'
 
 function Header() {
   const s = useStudio()
   const project = active(s)
-  const unit = project?.data.chapters.find((c) => String(c.unit_id) === s.unit)
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform)
   return (
     <header className="top">
-      <button className="icon" onClick={s.menu} aria-label="Toggle menu" aria-controls="side" aria-expanded={s.nav || s.side} title="Toggle sidebar (Ctrl+B)"><Icon name="menu" /></button>
-      <nav aria-label="Breadcrumb" className="crumbs">
-        <ol>
-          <li>{unit ? <button onClick={() => s.setUnit('all')} title="Back to all chapters">{project?.title}</button> : <span aria-current="page">{project?.title ?? 'polarpdf'}</span>}</li>
-          {unit && <li><span aria-current="page">{unit.unit_title}</span></li>}
-        </ol>
-      </nav>
-      <button className="btn find-btn" onClick={() => s.setDialog('search')} aria-label="Search all banks (Ctrl+K)">
-        <Icon name="search" size={14} /><span>Search</span><kbd>Ctrl K</kbd>
+      <button className="ib sm" onClick={s.menu} aria-label="Toggle sidebar" aria-controls="side" aria-expanded={s.mobile ? s.nav : s.side} title="Toggle sidebar (Ctrl+B)"><Icon name="panel" /></button>
+      <span className="vsep" />
+      <h1 className="ttl">{project?.title ?? 'polarpdf'}</h1>
+      <span style={{ flex: 1 }} />
+      <button className="srch" onClick={() => s.setDialog('search')} aria-label="Search questions (Ctrl+K)">
+        <Icon name="search" size={14} /><span>Search questions…</span><kbd>{mac ? '⌘' : 'Ctrl '}K</kbd>
       </button>
-      <button className="icon" onClick={() => s.setTheme(THEMES[(THEMES.indexOf(s.theme as (typeof THEMES)[number]) + 1) % THEMES.length]!)} aria-label={`Colour theme: ${s.theme}. Click for the next one`} title={`Theme: ${s.theme}`}><span className="swatch" /></button>
-      <button className="icon" onClick={s.toggleDark} aria-label={s.dark ? 'Switch to light mode' : 'Switch to dark mode'}><Icon name={s.dark ? 'sun' : 'moon'} /></button>
+      <button className="ib sm" onClick={s.toggleDark} aria-label={s.dark ? 'Switch to light mode' : 'Switch to dark mode'} title="Toggle theme"><Icon name={s.dark ? 'sun' : 'moon'} /></button>
+      <button className="ib sm" onClick={() => s.setDialog('appearance')} aria-label="Open appearance settings" title="Appearance"><Icon name="settings" /></button>
     </header>
   )
 }
 
 function Studio() {
-  const side = useStudio((s) => s.side)
-  const nav = useStudio((s) => s.nav)
-  const tab = useStudio((s) => s.tab)
-  const toast = useStudio((s) => s.toast)
-  const hasProject = useStudio((s) => !!active(s))
+  const [side, collapse, variant, glow, mobile, nav, tab, toast] = useStudio(useShallow((s) => [s.side, s.collapse, s.variant, s.glow, s.mobile, s.nav, s.tab, s.toast] as const))
   const { init, setNav } = useStudio.getState()
   const scroller = useRef<HTMLDivElement>(null)
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => { init() }, [init])
   useShortcuts()
   useMarquee(scroller, box)
+  const collapsed = !mobile && !side
 
   return (
-    <div className={`app${side ? '' : ' side-off'}${nav ? ' nav-on' : ''}`}>
+    <div className={`app${nav ? ' nav-on' : ''}`} data-variant={variant} data-state={collapsed ? 'collapsed' : 'expanded'} data-collapsible={collapse} data-glow={glow}>
       <a className="skip" href="#main">Skip to content</a>
       <Sidebar />
       <div className="scrim" onClick={() => setNav(false)} />
-      <div className="main" ref={scroller}>
+      <div className="inset">
         <Header />
-        <main id="main">
-          {hasProject && <Toolbar />}
-          {tab === 'stream' ? <Stream /> : <CodeView tab={tab} />}
-          <SelectionBar />
+        <main id="main" className="page">
+          <Toolbar />
+          <div className="scroll" ref={scroller}>
+            {tab === 'stream' ? <Stream /> : <CodeView tab={tab} />}
+            <SelectionBar />
+          </div>
         </main>
       </div>
       <Dialogs />
@@ -72,15 +69,18 @@ function Onboarding({ done }: { done: () => void }) {
   return (
     <div className="welcome">
       <main>
-        <Logo size={72} />
-        <h1>PolarPDF</h1>
+        <div className="name"><img src="/polar-sitting.webp" alt="" /><h1>PolarPDF</h1></div>
         <p>Deterministic offline question bank &amp; exam intelligence studio</p>
-        <button className="btn primary big" onClick={done} autoFocus>Enter studio <Icon name="arrow" /></button>
-        <a href="https://codehype.ai/product/polarpdf?utm_source=codehype_badge" target="_blank" rel="noopener noreferrer">
+        <div className="cta">
+          <button className="flow" onClick={done} autoFocus>
+            <Icon name="arrow" /><span>Enter Studio</span><Icon name="arrow" />
+          </button>
+        </div>
+        <a className="badge" href="https://codehype.ai/product/polarpdf?utm_source=codehype_badge" target="_blank" rel="noopener noreferrer">
           <img src="https://codehype.ai/badges/polarpdf.svg?variant=find-us&v=20" alt="Featured on CodeHype" width="180" height="65" loading="lazy" />
         </a>
       </main>
-      <aside className="traction"><img src="/traction_t_logo.svg" alt="Traction" /><span>a Traction product</span></aside>
+      <aside className="traction"><span>a</span><img src="/traction_t_logo.svg" alt="Traction Logo" /><span>Traction product</span></aside>
     </div>
   )
 }

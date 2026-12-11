@@ -12,12 +12,14 @@
     <link rel="manifest" href="/manifest.json" />
     <link rel="preload" href="/PowerDisplay-Regular.ttf" as="font" type="font/ttf" crossorigin />
     <script>
-      // Apply the saved (or system) theme before first paint to avoid a flash.
+      // Apply the saved theme before first paint (falls back to the previous version's cookies); default is Polar light.
       try {
         const g = (k) => localStorage.getItem('qs-' + k)
+        const c = (k) => (document.cookie.match('(?:^|; )' + k + '=([^;]*)') || [])[1]
+        const t = g('theme') || c('app-color-theme') || 'polar'
         const d = document.documentElement
-        d.dataset.theme = g('theme') || 'polar'
-        d.dataset.mode = (g('dark') ?? String(matchMedia('(prefers-color-scheme: dark)').matches)) === 'true' ? 'dark' : 'light'
+        if (t === 'forest' || t === 'parchment') d.classList.add(t)
+        if ((g('dark') ?? String(c('app-ui-theme') === 'dark')) === 'true') d.classList.add('dark')
       } catch (e) {}
     </script>
   </head>

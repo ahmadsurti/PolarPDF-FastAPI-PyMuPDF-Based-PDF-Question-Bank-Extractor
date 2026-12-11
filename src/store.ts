@@ -9,7 +9,11 @@ const store = {
   del: (k: string) => { try { localStorage.removeItem('qs-' + k) } catch { /* ditto */ } },
 }
 export const THEMES = ['polar', 'forest', 'parchment'] as const
-export type Dialog = 'search' | 'rename' | 'delete' | null
+export type Dialog = 'search' | 'rename' | 'delete' | 'appearance' | null
+export type Variant = 'inset' | 'sidebar' | 'floating'
+export type Collapse = 'icon' | 'offcanvas'
+const pick = <T extends string>(v: string, ok: readonly T[], d: T): T => (ok as readonly string[]).includes(v) ? (v as T) : d
+const CHROME: Record<string, [string, string]> = { polar: ['#ffffff', '#141414'], forest: ['#f3f8f3', '#1a2416'], parchment: ['#ece8e0', '#1c1610'] }
 
 interface S {
   projects: Project[]; activeId: string | null; unit: string; filter: Filter; tab: Tab; query: string
@@ -18,6 +22,7 @@ interface S {
   revealed: Set<string>; quiz: Record<string, string>
   loading: boolean; busy: boolean; toast: { msg: string; error?: boolean } | null
   dialog: Dialog; nav: boolean; side: boolean; theme: string; dark: boolean
+  variant: Variant; collapse: Collapse; glow: boolean; mobile: boolean
 
   init(): Promise<void>
   say(msg: string, error?: boolean): void
@@ -31,6 +36,10 @@ interface S {
   setDialog(d: Dialog): void
   setNav(v: boolean): void
   menu(): void
+  setVariant(v: Variant): void
+  setLayout(mode: 'default' | Collapse): void
+  setGlow(v: boolean): void
+  resetLook(): void
   setTheme(name: string): void
   toggleDark(): void
   click(id: string, multi: boolean, range: boolean): void
@@ -72,20 +81,26 @@ export const useStudio = create<S>((set, get) => {
   const upsert = (p: Project) => set((s) => ({ projects: [p, ...s.projects.filter((x) => x.id !== p.id)] }))
   const saveQuiz = (quiz: Record<string, string>) => store.set('quiz-' + get().activeId, JSON.stringify(quiz))
   const apply = (name: string, dark: boolean) => {
-    document.documentElement.dataset.theme = name
-    document.documentElement.dataset.mode = dark ? 'dark' : 'light'
-    document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#fff')
+    const root = document.documentElement
+    root.classList.remove('forest', 'parchment')
+    if (name !== 'polar') root.classList.add(name)
+    root.classList.toggle('dark', dark)
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', (CHROME[name] ?? CHROME.polar!)[dark ? 1 : 0])
     store.set('theme', name); store.set('dark', String(dark))
     set({ theme: name, dark })
   }
+  const setSide = (side: boolean) => { store.set('side', String(side)); set({ side }) }
 
   return {
     projects: [], activeId: null, unit: 'all', filter: 'all', tab: 'stream', query: '',
     showAnswers: store.get('answers', 'true') === 'true', edit: false, ...reset, quiz: {},
     loading: true, busy: false, toast: null, dialog: null, nav: false, side: store.get('side', 'true') === 'true',
-    theme: document.documentElement.dataset.theme ?? 'polar', dark: document.documentElement.dataset.mode === 'dark',
+    theme: ['forest', 'parchment'].find((t) => document.documentElement.classList.contains(t)) ?? 'polar', dark: document.documentElement.classList.contains('dark'),
+    variant: pick(store.get('variant'), ['inset', 'sidebar', 'floating'], 'inset'), collapse: pick(store.get('collapse'), ['icon', 'offcanvas'], 'icon'),
+    glow: store.get('glow', 'true') === 'true', mobile: matchMedia('(max-width: 767px)').matches,
 
     async init() {
+      matchMedia('(max-width: 767px)').addEventListener('change', (e) => set({ mobile: e.matches, nav: false }))
       try {
         const projects = await db.all()
         const activeId = projects.find((p) => p.id === store.get('project'))?.id ?? projects[0]?.id ?? null
@@ -122,9 +137,19 @@ export const useStudio = create<S>((set, get) => {
     setEdit: (edit) => set({ edit }),
     setDialog: (dialog) => set({ dialog }),
     setNav: (nav) => set({ nav }),
-    menu() { // hamburger: slide-over drawer on small screens, collapsible column on large ones
-      if (matchMedia('(max-width: 900px)').matches) set({ nav: !get().nav })
-      else { const side = !get().side; store.set('side', String(side)); set({ side }) }
+    menu() { // slide-over drawer on phones, collapsible column on larger screens
+      if (get().mobile) set({ nav: !get().nav })
+      else setSide(!get().side)
+    },
+    setVariant: (variant) => { store.set('variant', variant); set({ variant }) },
+    setLayout(mode) { // default = expanded; icon = compact rail; offcanvas = hidden
+      if (mode === 'default') return setSide(true)
+      store.set('collapse', mode); set({ collapse: mode }); setSide(false)
+    },
+    setGlow: (glow) => { store.set('glow', String(glow)); set({ glow }) },
+    resetLook() {
+      apply('polar', get().dark); get().setVariant('inset'); get().setGlow(true)
+      store.set('collapse', 'icon'); set({ collapse: 'icon' }); setSide(true)
     },
     setTheme: (name) => apply(name, get().dark),
     toggleDark: () => apply(get().theme, !get().dark),

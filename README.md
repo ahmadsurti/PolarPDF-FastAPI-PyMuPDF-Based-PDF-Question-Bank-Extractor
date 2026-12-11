@@ -30,7 +30,7 @@
 | **Inline editing** | `Ctrl+E`, then edit stems, options or answers in place. Counts recompute and the change is saved immediately. |
 | **Copy for AI** | Select cards, pick a prompt preset, and copy text plus a high-DPI PNG card (diagrams included) in one clipboard write. |
 | **Search and shortcuts** | `Ctrl+K` searches every bank; `Ctrl+B` sidebar; `Ctrl+A` select visible; `Shift+Arrows` range-select; `Ctrl+C` copy for AI (only when no text is highlighted). |
-| **Responsive** | Sidebar becomes a slide-over drawer under 900px; 44px touch targets on touch devices; tested from 320px to 1920px. Three themes (Polar, Forest, Parchment), each light and dark. |
+| **Responsive** | Sidebar becomes a slide-over drawer under 768px; 44px touch targets on touch devices; tested from 320px to 1920px. The original design is unchanged: Polar, Forest and Parchment themes (light and dark), Inter / Outfit fonts (self-hosted, so they work offline), and the Appearance panel with sidebar style (inset / sidebar / floating) and layout mode (expanded / icon rail / hidden). |
 
 ## Quick start
 

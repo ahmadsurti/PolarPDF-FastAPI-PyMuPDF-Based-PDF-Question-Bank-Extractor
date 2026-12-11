@@ -2,7 +2,7 @@ import { memo, useDeferredValue, useEffect, useMemo, useRef, useState, type Keyb
 import { useShallow } from 'zustand/react/shallow'
 import { LETTERS, qid, tokens, view } from './format'
 import { active, useStudio } from './store'
-import { Importer } from './ui'
+import { Icon, Menu } from './ui'
 import type { Question } from './types'
 
 const BATCH = 30
@@ -53,11 +53,11 @@ const Card = memo(function Card({ q, query }: { q: Question; query: string }) {
       }}
     >
       <header>
-        <button className="num" aria-pressed={selected} title="Select question" onClick={(e) => { e.stopPropagation(); st().click(id, true, e.shiftKey) }}>
-          Q{q.sr_no}
-        </button>
-        <span className="tag">{q.marks} mark{q.marks === 1 ? '' : 's'}</span>
-        <span className="tag page">Page {q.page ?? 1}</span>
+        <div className="badges">
+          <button className="num" aria-pressed={selected} title="Select question" onClick={(e) => { e.stopPropagation(); st().click(id, true, e.shiftKey) }}>Q{q.sr_no}</button>
+          <span className="tag">{q.marks} mark{q.marks === 1 ? '' : 's'}</span>
+        </div>
+        <span className="pg">Page {q.page ?? 1}</span>
       </header>
 
       {q.question || edit ? (
@@ -72,7 +72,7 @@ const Card = memo(function Card({ q, query }: { q: Question; query: string }) {
           {edit ? q.question : hl(q.question, query)}
         </p>
       ) : (
-        <p className="stem muted">[No text extracted — switch on Edit mode to add it]</p>
+        <p className="nostem">[No question text extracted — click Edit to add text]</p>
       )}
 
       {!!q.images?.length && <div className="figs">{q.images.map((src, i) => <Diagram key={i} src={src} n={q.sr_no} />)}</div>}
@@ -108,24 +108,26 @@ const Card = memo(function Card({ q, query }: { q: Question; query: string }) {
         <footer {...stop}>
           {showKey ? (
             <>
-              <span className="key">Correct <b>{q.correct_option ?? '–'}</b> <span className="muted">{hl(q.correct_answer_text ?? '', query)}</span></span>
+              <span className="key">Correct Option: <b>{q.correct_option ?? '–'}</b><span>{hl(q.correct_answer_text ?? '', query)}</span></span>
               {edit ? (
-                <label className="inline">Key
-                  <select value={q.correct_option ?? 'A'} onChange={(e) => st().patch(id, (x) => ({ correct_option: e.target.value, correct_answer_text: x.options?.[e.target.value] ?? '' }), `Key for Q${q.sr_no} → ${e.target.value}`)}>
-                    {LETTERS.map((l) => <option key={l}>{l}</option>)}
-                  </select>
-                </label>
-              ) : !showAnswers && <button className="link" onClick={() => st().hide(id)}>Hide</button>}
+                <div className="keysel"><span>Key:</span>
+                  <Menu label="Correct option" className="sel" trigger={<><span>Option {q.correct_option ?? 'A'}</span><Icon name="chevron" size={14} /></>}>
+                    {LETTERS.map((l) => (
+                      <button key={l} role="menuitemradio" aria-checked={l === (q.correct_option ?? 'A')} onClick={() => st().patch(id, (x) => ({ correct_option: l, correct_answer_text: x.options?.[l] ?? '' }), `Key for Q${q.sr_no} → ${l}`)}>Option {l}</button>
+                    ))}
+                  </Menu>
+                </div>
+              ) : !showAnswers && <button className="reveal" onClick={() => st().hide(id)}>Hide</button>}
             </>
           ) : attempt ? (
             <>
-              <span className={attempt === q.correct_option ? 'good' : 'bad'}>{attempt === q.correct_option ? 'Correct!' : <>Wrong — correct is <b>{q.correct_option}</b></>}</span>
-              <button className="link" onClick={() => st().retry(id)}>Try again</button>
+              <span className={`key ${attempt === q.correct_option ? 'good' : 'bad'}`}>{attempt === q.correct_option ? 'Correct!' : <>Wrong — correct is <b>{q.correct_option}</b></>}</span>
+              <button className="reveal" onClick={() => st().retry(id)}>Try Again</button>
             </>
           ) : (
             <>
-              <span className="muted">Tap an option to self-test</span>
-              <button className="link" onClick={() => st().reveal(id)}>Reveal</button>
+              <span className="hintx">Click an option to self-test</span>
+              <button className="reveal" onClick={() => st().reveal(id)}>Reveal</button>
             </>
           )}
         </footer>
@@ -135,7 +137,7 @@ const Card = memo(function Card({ q, query }: { q: Question; query: string }) {
         <footer {...stop}>
           {showKey ? (
             <>
-              <span className="key">Key
+              <span className="key">Key / Solution:
                 <code
                   className={edit ? 'editable' : ''}
                   contentEditable={editable}
@@ -146,12 +148,12 @@ const Card = memo(function Card({ q, query }: { q: Question; query: string }) {
                   {edit ? q.correct_answer_text ?? '' : hl(q.correct_answer_text ?? '', query)}
                 </code>
               </span>
-              {!showAnswers && !edit && <button className="link" onClick={() => st().hide(id)}>Hide</button>}
+              {!showAnswers && !edit && <button className="reveal" onClick={() => st().hide(id)}>Hide</button>}
             </>
           ) : (
             <>
-              <span className="muted">Answer hidden</span>
-              <button className="link" onClick={() => st().reveal(id)}>Reveal solution</button>
+              <span className="hintx">Answer hidden</span>
+              <button className="reveal" onClick={() => st().reveal(id)}>Reveal Solution</button>
             </>
           )}
         </footer>
@@ -190,10 +192,8 @@ export function Stream() {
   if (!project)
     return (
       <div className="empty">
-        <h2>Your question banks live here</h2>
-        <p>Import a PDF question bank to extract it, or a JSON export from before. Everything stays in this browser.</p>
-        <Importer />
-        <button className="link" onClick={loadSamples}>Or load the sample banks</button>
+        <p>No question bank loaded. Drop a PDF or JSON file to begin.</p>
+        <button className="link" onClick={loadSamples}>Or reload sample question banks</button>
       </div>
     )
   if (!items.length)
@@ -208,7 +208,7 @@ export function Stream() {
     <div className="stream">
       {items.slice(0, count).map((x, i) =>
         'sep' in x ? (
-          <h3 className="sep" key={`s${i}`}><span>{x.sep}</span><small>{x.n}</small></h3>
+          <h3 className="sep" key={`s${i}`}><b>{x.sep}</b><small>{x.n} question{x.n === 1 ? '' : 's'}</small></h3>
         ) : (
           <Card key={qid(x.q)} q={x.q} query={query} />
         ),
