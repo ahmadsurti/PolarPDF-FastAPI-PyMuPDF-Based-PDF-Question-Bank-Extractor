@@ -61,18 +61,20 @@ function Studio() {
 }
 
 function Onboarding({ done }: { done: () => void }) {
+  const [out, setOut] = useState(false)
+  const start = () => { setOut(true); setTimeout(done, 200) }  // fades out, as the original did
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Enter' && done()
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); start() } }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [done])
+  })
   return (
-    <div className="welcome">
+    <div className={`welcome${out ? ' out' : ''}`}>
       <main>
         <div className="name"><img src="/polar-sitting.webp" alt="" /><h1>PolarPDF</h1></div>
         <p>Deterministic offline question bank &amp; exam intelligence studio</p>
         <div className="cta">
-          <button className="flow" onClick={done} autoFocus>
+          <button className="flow" onClick={start} autoFocus>
             <Icon name="arrow" /><span>Enter Studio</span><Icon name="arrow" />
           </button>
         </div>
