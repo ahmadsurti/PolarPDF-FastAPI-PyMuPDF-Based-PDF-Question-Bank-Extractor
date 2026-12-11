@@ -1,20 +1,11 @@
-import { memo, useDeferredValue, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { memo, useDeferredValue, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { LETTERS, qid, tokens, view } from './format'
+import { LETTERS, qid, view } from './format'
 import { active, useStudio } from './store'
-import { Icon, Menu } from './ui'
+import { Icon, Menu, Rich } from './ui'
 import type { Question } from './types'
 
 const BATCH = 30
-const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-
-/** Wraps search-token matches in <mark>. split() with a capture group puts matches at odd indices. */
-function hl(text: string, query: string): ReactNode {
-  const toks = tokens(query)
-  if (!text || !toks.length) return text
-  return text.split(new RegExp(`(${toks.map(esc).join('|')})`, 'gi')).map((part, i) => (i % 2 ? <mark key={i}>{part}</mark> : part))
-}
-
 const onActivate = (fn: () => void) => (e: KeyboardEvent) => {
   if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); fn() }
 }
@@ -69,7 +60,7 @@ const Card = memo(function Card({ q, query }: { q: Question; query: string }) {
           onKeyDown={blurOnEsc}
           onBlur={(e) => edit && commit(q.question, e.currentTarget.innerText, (question) => ({ question }), `Updated Q${q.sr_no}`)}
         >
-          {edit ? q.question : hl(q.question, query)}
+          {edit ? q.question : <Rich text={q.question} query={query} />}
         </p>
       ) : (
         <p className="nostem">[No question text extracted — click Edit to add text]</p>
@@ -96,7 +87,7 @@ const Card = memo(function Card({ q, query }: { q: Question; query: string }) {
                     ...(right ? { correct_answer_text: t } : {}),
                   }), `Updated option ${l} of Q${q.sr_no}`)}
                 >
-                  {edit ? text : hl(text, query)}
+                  {edit ? text : <Rich text={text} query={query} />}
                 </span>
               </div>
             )
@@ -108,7 +99,7 @@ const Card = memo(function Card({ q, query }: { q: Question; query: string }) {
         <footer {...stop}>
           {showKey ? (
             <>
-              <span className="key">Correct Option: <b>{q.correct_option ?? '–'}</b><span>{hl(q.correct_answer_text ?? '', query)}</span></span>
+              <span className="key">Correct Option: <b>{q.correct_option ?? '–'}</b><span><Rich text={q.correct_answer_text ?? ''} query={query} /></span></span>
               {edit ? (
                 <div className="keysel"><span>Key:</span>
                   <Menu label="Correct option" className="sel" trigger={<><span>Option {q.correct_option ?? 'A'}</span><Icon name="chevron" size={14} /></>}>
@@ -145,7 +136,7 @@ const Card = memo(function Card({ q, query }: { q: Question; query: string }) {
                   onKeyDown={blurOnEsc}
                   onBlur={(e) => edit && commit(q.correct_answer_text, e.currentTarget.innerText, (correct_answer_text) => ({ correct_answer_text }), `Updated solution for Q${q.sr_no}`)}
                 >
-                  {edit ? q.correct_answer_text ?? '' : hl(q.correct_answer_text ?? '', query)}
+                  {edit ? q.correct_answer_text ?? '' : <Rich text={q.correct_answer_text ?? ''} query={query} />}
                 </code>
               </span>
               {!showAnswers && !edit && <button className="reveal" onClick={() => st().hide(id)}>Hide</button>}

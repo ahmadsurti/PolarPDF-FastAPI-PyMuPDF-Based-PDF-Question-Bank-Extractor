@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { tokens } from './format'
 import { useStudio, type Dialog } from './store'
 
 const PATHS = {
@@ -114,4 +115,26 @@ export function Importer() {
       {!busy && <span>or click to browse files</span>}
     </label>
   )
+}
+
+// ^{2} and _{i} come from the extractor; bare ^2, ^n and ^(n+1) are what older PDFs and JSON files carry.
+const MATH = /[\^_]\{[^{}]*\}|\^(?:\([^()]*\)|\d+|[A-Za-z](?![A-Za-z]))/g
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/** Question text: real superscripts / subscripts / roots, search matches wrapped in <mark>. */
+export function Rich({ text: raw, query = '' }: { text: string; query?: string }) {
+  if (!raw) return null
+  const text = raw.replace(/(?<![A-Za-z])sqrt(?=\()/g, '√')
+  const toks = tokens(query)
+  const re = toks.length ? new RegExp(`(${toks.map(esc).join('|')})`, 'gi') : null
+  const mark = (s: string, k: string) => (re ? s.split(re).map((p, i) => (i % 2 ? <mark key={`${k}${i}`}>{p}</mark> : p)) : [s])
+  const out: ReactNode[] = []
+  let last = 0
+  for (const m of text.matchAll(MATH)) {
+    out.push(...mark(text.slice(last, m.index), `t${last}`))
+    const body = m[0].slice(1).replace(/^[{(]|[})]$/g, '')
+    out.push(m[0][0] === '_' ? <sub key={`m${last}`}>{mark(body, `s${last}`)}</sub> : <sup key={`m${last}`}>{mark(body, `s${last}`)}</sup>)
+    last = m.index + m[0].length
+  }
+  return <>{out}{mark(text.slice(last), 'end')}</>
 }

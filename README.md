@@ -23,7 +23,7 @@
 
 | Module | What it does |
 |--------|---------------|
-| **Deterministic extraction** | `page.find_tables()` on every table of every page; question type, marks, options, answer and unit are read from the row. Diagrams are cropped into the question whose row contains them. PDFs are parsed in memory and never written to disk. |
+| **Deterministic extraction** | the row and column grid is rebuilt from the ruled lines actually drawn on each page (so a missing border, a missing rule between two rows, or options set side by side in one cell cannot make a column vanish or a question leak into the next); question type, marks, options, answer and unit are read from the row. Exponents and subscripts are recovered from the PDF's raised/lowered text and stored as `n^{2}` / `log_{b}`, then drawn as real superscripts and subscripts. Diagrams are cropped into the question whose row contains them. PDFs are parsed in memory and never written to disk. |
 | **Four export formats** | Structured JSON, flat JSON, Markdown and CSV. Previews are capped for speed; Copy and Download always carry the full text. |
 | **Offline PWA** | Banks live in IndexedDB; the service worker is network-first with a cache fallback, so the app opens offline after one visit. |
 | **Quiz and answer shield** | Click an option for green/red feedback (attempts are stored per bank); answers are hidden until revealed per card or globally. |

@@ -44,6 +44,26 @@ def test_parse():
     assert "source_path" not in m
 
 
+def test_geometry():
+    """Real-world damage: no right rule on the last column, exponents, and options set side by side in one cell."""
+    doc = fitz.open()
+    page = doc.new_page(width=900, height=300)
+    xs, ys = [20, 60, 100, 320, 370, 415, 515, 615, 715], [20, 60, 100, 140]
+    for y in ys:
+        page.draw_line((xs[0], y), (815, y))
+    for x in xs:  # the column at 715..815 gets no closing rule
+        page.draw_line((x, ys[0]), (x, ys[-1]))
+    cells = lambda r, row: [page.insert_text((x + 2, ys[r] + 14), t, fontsize=7) for x, t in zip(xs, row) if t]
+    cells(0, HEADER)
+    cells(1, ["1", "1", "Which is quadratic?", "A", "1", "", "y", "z"])
+    page.insert_htmlbox(fitz.Rect(717, 62, 815, 98), '<span style="font-size:7pt">2<sup>n</sup></span>')
+    page.insert_htmlbox(fitz.Rect(417, 62, 513, 98), '<span style="font-size:7pt">O(n<sup>2</sup>)</span>')
+    cells(2, ["2", "1", "Side by side?", "B", "1", "", "p" + " " * 14 + "q" + " " * 14 + "r"])
+    qs = extractor.parse_pdf(doc.tobytes(), "g.pdf")["chapters"][0]["questions"]
+    assert qs[0]["options"]["D"] == "2^{n}" and "O(n^{2})" in qs[0]["options"].values(), qs[0]["options"]
+    assert list(qs[1]["options"].values()) == ["", "p", "q", "r"], qs[1]["options"]
+
+
 def test_http():
     c = TestClient(app)
     assert c.get("/api/health").json()["status"] == "ok"
@@ -55,5 +75,6 @@ def test_http():
 
 if __name__ == "__main__":
     test_parse()
+    test_geometry()
     test_http()
     print("ok")

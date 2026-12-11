@@ -1,7 +1,7 @@
 import { useMemo, useState, type CSSProperties, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { searchAll } from './format'
 import { active, useStudio, type Collapse, type Variant } from './store'
-import { Icon, Modal } from './ui'
+import { Icon, Modal, Rich } from './ui'
 
 function Search() {
   const projects = useStudio((s) => s.projects)
@@ -28,7 +28,7 @@ function Search() {
         {hits.map((h, n) => (
           <li key={`${h.project.id}/${h.q.unit_number}.${h.q.sr_no}`} role="option" aria-selected={n === i} ref={(el) => { if (n === i) el?.scrollIntoView({ block: 'nearest' }) }} onClick={() => go(h)}>
             <small>{h.project.title} • {h.chapter.unit_title}<b>Q{h.q.sr_no}</b></small>
-            <span>{h.q.question}</span>
+            <span><Rich text={h.q.question} query={query} /></span>
           </li>
         ))}
       </ul>
