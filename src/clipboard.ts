@@ -134,6 +134,6 @@ export async function copySelected(preset: Preset = PRESETS[0]!) {
   if (!qs.length) return
   try {
     const card = await copyForAI(qs, buildPrompt(preset, qs, active(s)?.title ?? ''), preset.label)
-    s.say(card ? 'Copied prompt + image card — paste into Claude or ChatGPT' : `Copied ${qs.length} question(s) with “${preset.label}”`)
+    s.say(card ? 'Copied Visual Card + Diagram for Claude & ChatGPT! Ready for 1-shot paste.' : `Copied ${qs.length} question(s) with prompt: "${preset.label}"`)
   } catch { s.say('Clipboard unavailable — allow clipboard access', true) }
 }

@@ -20,16 +20,17 @@ function Header() {
       <h1 className="ttl">{project?.title ?? 'polarpdf'}</h1>
       <span style={{ flex: 1 }} />
       <button className="srch" onClick={() => s.setDialog('search')} aria-label="Search questions (Ctrl+K)">
-        <Icon name="search" size={14} /><span>Search questions…</span><kbd>{mac ? '⌘' : 'Ctrl '}K</kbd>
+        <Icon name="search" size={14} /><kbd>{mac ? '⌘' : 'Ctrl '}K</kbd>
       </button>
-      <button className="ib sm" onClick={s.toggleDark} aria-label={s.dark ? 'Switch to light mode' : 'Switch to dark mode'} title="Toggle theme"><Icon name={s.dark ? 'sun' : 'moon'} /></button>
-      <button className="ib sm" onClick={() => s.setDialog('appearance')} aria-label="Open appearance settings" title="Appearance"><Icon name="settings" /></button>
+      <button className="ib sm" onClick={() => s.setZen(!s.zen)} aria-label={s.zen ? 'Show toolbar' : 'Hide toolbar'} aria-pressed={s.zen} title={`${s.zen ? 'Show' : 'Hide'} toolbar (Ctrl+.)`}><Icon name={s.zen ? 'unfold' : 'fold'} /></button>
+      <button className="ib sm" onClick={s.toggleDark} aria-label={s.dark ? 'Switch to light mode' : 'Switch to dark mode'} title="Toggle light / dark"><Icon name={s.dark ? 'sun' : 'moon'} /></button>
+      <button className="ib sm" onClick={() => s.setDialog('appearance')} aria-label="Appearance settings" title="Appearance settings"><Icon name="settings" /></button>
     </header>
   )
 }
 
 function Studio() {
-  const [side, collapse, variant, glow, mobile, nav, tab, toast] = useStudio(useShallow((s) => [s.side, s.collapse, s.variant, s.glow, s.mobile, s.nav, s.tab, s.toast] as const))
+  const [side, collapse, variant, mobile, nav, tab, toast, zen] = useStudio(useShallow((s) => [s.side, s.collapse, s.variant, s.mobile, s.nav, s.tab, s.toast, s.zen] as const))
   const { init, setNav } = useStudio.getState()
   const scroller = useRef<HTMLDivElement>(null)
   const box = useRef<HTMLDivElement>(null)
@@ -39,14 +40,14 @@ function Studio() {
   const collapsed = !mobile && !side
 
   return (
-    <div className={`app${nav ? ' nav-on' : ''}`} data-variant={variant} data-state={collapsed ? 'collapsed' : 'expanded'} data-collapsible={collapse} data-glow={glow}>
+    <div className={`app${nav ? ' nav-on' : ''}`} data-variant={variant} data-state={collapsed ? 'collapsed' : 'expanded'} data-collapsible={collapse}>
       <a className="skip" href="#main">Skip to content</a>
       <Sidebar />
       <div className="scrim" onClick={() => setNav(false)} />
       <div className="inset">
         <Header />
-        <main id="main" className="page">
-          <Toolbar />
+        <main id="main" className={`page${zen ? ' zen' : ''}`}>
+          {!zen && <Toolbar />}
           <div className="scroll" ref={scroller}>
             {tab === 'stream' ? <Stream /> : <CodeView tab={tab} />}
             <SelectionBar />

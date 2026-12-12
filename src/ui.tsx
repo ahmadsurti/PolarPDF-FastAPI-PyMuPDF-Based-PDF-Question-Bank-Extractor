@@ -31,6 +31,8 @@ const PATHS = {
   chevron: 'M6 9l6 6 6-6',
   arrow: 'M5 12h14M13 6l6 6-6 6',
   image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M9 9.5a.5.5 0 1 0 0 .01',
+  fold: 'M8 5l4 4 4-4M8 19l4-4 4 4',
+  unfold: 'M8 9l4-4 4 4M8 15l4 4 4-4',
 } as const
 export type IconName = keyof typeof PATHS
 

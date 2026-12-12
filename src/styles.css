@@ -160,6 +160,7 @@ button:disabled, input:disabled { opacity: .5; cursor: not-allowed; }
 .page { display: flex; flex: 1; flex-direction: column; min-height: 0; padding: .75rem; }
 .scroll { flex: 1; min-height: 0; margin-top: .75rem; overflow-y: auto; overscroll-behavior: contain; position: relative; }
 .scroll > * { max-width: 90rem; margin-inline: auto; }
+.zen .scroll { margin-top: 0; }
 .scrim { display: none; }
 
 /* === TOOLBAR === */
@@ -229,6 +230,9 @@ sup, sub { font-size: .72em; line-height: 0; }
 .opt.right b, .opt.right:hover b { background: color-mix(in srgb, var(--quiz-correct) 20%, transparent); border-color: var(--quiz-correct); color: var(--quiz-correct); }
 .opt.wrong { border-color: var(--quiz-wrong); background: color-mix(in srgb, var(--quiz-wrong) 15%, transparent); }
 .opt.wrong b { background: color-mix(in srgb, var(--quiz-wrong) 20%, transparent); border-color: var(--quiz-wrong); color: var(--quiz-wrong); }
+.opt .tick { display: inline-flex; flex: none; margin-top: .125rem; }
+.opt.right .tick { color: var(--quiz-correct); }
+.opt.wrong .tick { color: var(--quiz-wrong); }
 .opt.hint { border-color: color-mix(in srgb, var(--quiz-correct) 70%, transparent); background: color-mix(in srgb, var(--quiz-correct) 10%, transparent); }
 .card footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; margin-top: .625rem; padding-top: .5rem; border-top: 1px solid color-mix(in srgb, var(--border) 50%, transparent); font-size: .75rem; cursor: default; }
 .key { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; color: var(--muted-foreground); }
@@ -331,14 +335,9 @@ dialog.sheet[open] { animation: slide .25s ease both; }
 .theme .sample u + u { margin-left: .125rem; margin-right: .125rem; opacity: .4; }
 .theme b { line-height: 1; }
 .theme small { margin-top: .125rem; }
-.cardbox { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .75rem; border: 1px solid color-mix(in srgb, var(--border) 60%, transparent); border-radius: calc(var(--radius) + 8px); background: var(--background); }
-.cardbox label { display: grid; gap: .125rem; font-size: .75rem; font-weight: 600; cursor: pointer; }
-.cardbox small { font: .625rem var(--font-sans); line-height: 1.4; }
 .toast { position: fixed; z-index: 100; right: 1rem; bottom: 1rem; max-width: min(24rem, calc(100vw - 2rem)); padding: .625rem .875rem; font-size: .75rem; font-weight: 500; color: var(--foreground); background: var(--card); border: 1px solid var(--border); border-radius: calc(var(--radius) + 4px); box-shadow: 0 20px 25px -5px rgb(0 0 0 / .25); animation: rise .15s ease both; }
 .toast.error { border-color: var(--destructive); color: var(--destructive); }
 .marquee { position: fixed; display: none; z-index: 90; pointer-events: none; border: 1.5px solid var(--primary); background: color-mix(in srgb, var(--primary) 12%, transparent); border-radius: .25rem; }
-/* Card gradients: atmospheric glow + dot-matrix backdrop behind the stream */
-.app[data-glow='true'] .scroll { background: radial-gradient(40rem 18rem at 85% -4rem, color-mix(in srgb, var(--primary) 9%, transparent), transparent), radial-gradient(color-mix(in srgb, var(--foreground) 9%, transparent) 1px, transparent 1px) 0 0 / 16px 16px; }
 
 /* === WELCOME (always light, as originally) === */
 .welcome { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 1.5rem; overflow-y: auto; background: #fff; color: #171717; font-family: 'Inter Variable', Inter, ui-sans-serif, system-ui, sans-serif; user-select: none; transition: opacity .2s ease-out; }
@@ -401,7 +400,7 @@ dialog.sheet[open] { animation: slide .25s ease both; }
 @media (max-width: 639px) {
   .srch span, .srch kbd { display: none; }
   .srch { width: 2rem; padding: 0; justify-content: center; border-color: transparent; background: none; }
-  .switches { width: 100%; justify-content: space-between; margin-left: 0; }
+  .switches { width: 100%; flex-wrap: wrap; justify-content: space-between; gap: .5rem .75rem; margin-left: 0; }
   .find { max-width: none; flex-basis: 100%; }
   .chips { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
   .chips > * { flex: none; }

@@ -15,12 +15,13 @@ export function useShortcuts() {
 
       if (e.key === 'Escape') {
         if (s.nav) s.setNav(false)
-        else if (s.edit) { blur(); s.setEdit(false); s.say('Edit mode off') }
+        else if (s.edit) { blur(); s.setEdit(false); s.say('Edit mode exited') }
         else if (s.query) { s.setQuery(''); s.clearSelection(); blur() }
         else s.clearSelection()
       } else if (mod && k === 'k') { e.preventDefault(); blur(); s.setDialog('search') }
+      else if (mod && k === '.') { e.preventDefault(); s.setZen(!s.zen) }
       else if (mod && k === 'b') { e.preventDefault(); s.menu() }
-      else if (mod && k === 'e') { e.preventDefault(); s.setEdit(!s.edit); s.say(s.edit ? 'Edit mode off' : 'Edit mode on (Esc to exit)') }
+      else if (mod && k === 'e') { e.preventDefault(); s.setEdit(!s.edit); s.say(s.edit ? 'Edit mode disabled' : 'Edit mode enabled (Esc to exit)') }
       else {
         const t = e.target as HTMLElement
         if (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || s.tab !== 'stream') return

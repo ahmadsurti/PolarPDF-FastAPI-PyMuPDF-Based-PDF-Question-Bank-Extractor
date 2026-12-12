@@ -17,12 +17,12 @@ const CHROME: Record<string, [string, string]> = { polar: ['#ffffff', '#141414']
 
 interface S {
   projects: Project[]; activeId: string | null; unit: string; filter: Filter; tab: Tab; query: string
-  showAnswers: boolean; edit: boolean
+  showAnswers: boolean; picks: boolean; zen: boolean; edit: boolean
   sel: Set<string>; anchor: string | null; focus: string | null
   revealed: Set<string>; quiz: Record<string, string>
   loading: boolean; busy: boolean; toast: { msg: string; error?: boolean } | null
   dialog: Dialog; nav: boolean; side: boolean; theme: string; dark: boolean
-  variant: Variant; collapse: Collapse; glow: boolean; mobile: boolean
+  variant: Variant; collapse: Collapse; mobile: boolean
 
   init(): Promise<void>
   say(msg: string, error?: boolean): void
@@ -32,13 +32,15 @@ interface S {
   setTab(t: Tab): void
   setQuery(q: string): void
   setShowAnswers(v: boolean): void
+  setPicks(v: boolean): void
+  clearPicks(): void
+  setZen(v: boolean): void
   setEdit(v: boolean): void
   setDialog(d: Dialog): void
   setNav(v: boolean): void
   menu(): void
   setVariant(v: Variant): void
   setLayout(mode: 'default' | Collapse): void
-  setGlow(v: boolean): void
   resetLook(): void
   setTheme(name: string): void
   toggleDark(): void
@@ -93,11 +95,11 @@ export const useStudio = create<S>((set, get) => {
 
   return {
     projects: [], activeId: null, unit: 'all', filter: 'all', tab: 'stream', query: '',
-    showAnswers: store.get('answers', 'true') === 'true', edit: false, ...reset, quiz: {},
+    showAnswers: store.get('answers', 'true') === 'true', picks: store.get('picks', 'true') === 'true', zen: store.get('zen') === 'true', edit: false, ...reset, quiz: {},
     loading: true, busy: false, toast: null, dialog: null, nav: false, side: store.get('side', 'true') === 'true',
     theme: ['forest', 'parchment'].find((t) => document.documentElement.classList.contains(t)) ?? 'polar', dark: document.documentElement.classList.contains('dark'),
     variant: pick(store.get('variant'), ['inset', 'sidebar', 'floating'], 'inset'), collapse: pick(store.get('collapse'), ['icon', 'offcanvas'], 'icon'),
-    glow: store.get('glow', 'true') === 'true', mobile: matchMedia('(max-width: 767px)').matches,
+    mobile: matchMedia('(max-width: 767px)').matches,
 
     async init() {
       matchMedia('(max-width: 767px)').addEventListener('change', (e) => set({ mobile: e.matches, nav: false }))
@@ -134,6 +136,13 @@ export const useStudio = create<S>((set, get) => {
     setTab: (tab) => { store.set('tab', tab); set({ tab }) },
     setQuery: (query) => set({ query }),
     setShowAnswers: (showAnswers) => { store.set('answers', String(showAnswers)); set({ showAnswers }) },
+    setPicks: (picks) => { store.set('picks', String(picks)); set({ picks }) },
+    clearPicks() {
+      const n = Object.keys(get().quiz).length
+      saveQuiz({}); set({ quiz: {} })
+      get().say(n ? `Cleared ${n} answer${n === 1 ? '' : 's'}` : 'You have not answered anything yet')
+    },
+    setZen: (zen) => { store.set('zen', String(zen)); set({ zen }) },
     setEdit: (edit) => set({ edit }),
     setDialog: (dialog) => set({ dialog }),
     setNav: (nav) => set({ nav }),
@@ -146,9 +155,8 @@ export const useStudio = create<S>((set, get) => {
       if (mode === 'default') return setSide(true)
       store.set('collapse', mode); set({ collapse: mode }); setSide(false)
     },
-    setGlow: (glow) => { store.set('glow', String(glow)); set({ glow }) },
     resetLook() {
-      apply('polar', get().dark); get().setVariant('inset'); get().setGlow(true)
+      apply('polar', get().dark); get().setVariant('inset')
       store.set('collapse', 'icon'); set({ collapse: 'icon' }); setSide(true)
     },
     setTheme: (name) => apply(name, get().dark),
@@ -174,7 +182,7 @@ export const useStudio = create<S>((set, get) => {
     selectAll() {
       const ids = visibleIds(get())
       set({ sel: new Set(ids), anchor: ids[0] ?? null, focus: ids.at(-1) ?? null })
-      get().say(`Selected ${ids.length} question${ids.length === 1 ? '' : 's'}`)
+      get().say(`Selected all ${ids.length} question${ids.length === 1 ? '' : 's'}`)
     },
     move(dir) {
       const s = get(), ids = visibleIds(s)
@@ -197,7 +205,7 @@ export const useStudio = create<S>((set, get) => {
     answer(id, letter) {
       const quiz = { ...get().quiz }
       if (quiz[id] === letter) delete quiz[id]; else quiz[id] = letter
-      saveQuiz(quiz); set({ quiz })
+      saveQuiz(quiz); set({ quiz, picks: true }) // answering turns your marks back on
     },
     reveal: (id) => set((s) => ({ revealed: new Set(s.revealed).add(id) })),
     hide(id) {
@@ -226,7 +234,7 @@ export const useStudio = create<S>((set, get) => {
       if (!p || !title.trim()) return
       const next = { ...p, title: title.trim() }
       set((s) => ({ projects: s.projects.map((x) => (x.id === p.id ? next : x)) }))
-      persist(next); get().say(`Renamed to "${next.title}"`)
+      persist(next); get().say(`Renamed project to "${next.title}"`)
     },
     remove() {
       const s = get(), p = active(s)
@@ -248,7 +256,7 @@ export const useStudio = create<S>((set, get) => {
         upsert(p); await persist(p)
         store.set('project', p.id); store.set('unit', 'all')
         set({ activeId: p.id, unit: 'all', tab: 'stream', ...reset, quiz: loadQuiz(p.id), nav: false })
-        get().say(`Loaded ${p.data.metadata.total_questions} questions from ${file.name}`)
+        get().say(`Imported: ${file.name}`)
       }
       set({ busy: true })
       try {
@@ -280,7 +288,7 @@ export const useStudio = create<S>((set, get) => {
       await Promise.all(samples.map(persist))
       set((s) => ({ projects: [...samples, ...s.projects.filter((p) => !samples.some((x) => x.id === p.id))] }))
       get().open(samples[0]!.id)
-      get().say('Loaded sample question banks')
+      get().say('Restored sample question banks')
     },
     go({ project, q }) {
       const id = qid(q)

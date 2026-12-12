@@ -19,12 +19,12 @@ function Search() {
     <div className="search" onKeyDown={key}>
       <label>
         <Icon name="search" />
-        <input autoFocus value={query} onChange={(e) => { setQuery(e.target.value); setI(0) }} placeholder="Search every bank: questions, options, keys…" aria-label="Search all question banks" />
+        <input autoFocus value={query} onChange={(e) => { setQuery(e.target.value); setI(0) }} placeholder="Search all projects, questions, options, answer keys… (⌘K)" aria-label="Search all question banks" />
         <kbd>Esc</kbd>
       </label>
       <ul role="listbox">
-        {!query.trim() && <li className="empty">Type to search across all banks and chapters.</li>}
-        {query.trim() && !hits.length && <li className="empty">No results for “{query}”.</li>}
+        {!query.trim() && <li className="empty">Type tokens to search across all questions and chapters…</li>}
+        {query.trim() && !hits.length && <li className="empty">No results found matching &quot;{query}&quot;</li>}
         {hits.map((h, n) => (
           <li key={`${h.project.id}/${h.q.unit_number}.${h.q.sr_no}`} role="option" aria-selected={n === i} ref={(el) => { if (n === i) el?.scrollIntoView({ block: 'nearest' }) }} onClick={() => go(h)}>
             <small>{h.project.title} • {h.chapter.unit_title}<b>Q{h.q.sr_no}</b></small>
@@ -36,15 +36,16 @@ function Search() {
   )
 }
 
-function Form({ title, children, onSubmit }: { title: string; children: ReactNode; onSubmit: (e: FormEvent<HTMLFormElement>) => void }) {
+function Form({ title, desc, children, onSubmit }: { title: string; desc?: string; children: ReactNode; onSubmit: (e: FormEvent<HTMLFormElement>) => void }) {
   const close = useStudio((s) => s.setDialog)
   return (
     <form className="panel" onSubmit={onSubmit}>
       <h2 className={title.startsWith('Delete') ? 'bad' : ''}>{title}</h2>
+      {desc && <p>{desc}</p>}
       {children}
       <div className="actions">
         <button type="button" className="btn" onClick={() => close(null)}>Cancel</button>
-        <button className={`btn ${title.startsWith('Delete') ? 'danger' : 'solid'}`}>{title.startsWith('Delete') ? 'Delete' : 'Save'}</button>
+        <button className={`btn ${title.startsWith('Delete') ? 'danger' : 'solid'}`}>{title.startsWith('Delete') ? 'Delete' : 'Save Changes'}</button>
       </div>
     </form>
   )
@@ -78,7 +79,7 @@ function Appearance() {
     <form onSubmit={(e) => e.preventDefault()}>
       <header>
         <h2>Appearance</h2>
-        <p>Colour theme, card effects, sidebar style, and layout settings.</p>
+        <p>Colour theme, sidebar style, and layout settings.</p>
         <button type="button" className="ib" onClick={() => s.setDialog(null)} aria-label="Close"><Icon name="x" /></button>
       </header>
       <div className="body">
@@ -91,12 +92,6 @@ function Appearance() {
                 <b>{name}</b><small>{sub}</small>
               </label>
             ))}
-          </div>
-        </Section>
-        <Section title="Dashboard Cards" dirty={!s.glow} reset={() => s.setGlow(true)}>
-          <div className="cardbox">
-            <label htmlFor="glow">Card Gradients<small>Atmospheric glow &amp; dot matrix backdrop</small></label>
-            <span className="sw"><input id="glow" type="checkbox" role="switch" checked={s.glow} onChange={(e) => s.setGlow(e.target.checked)} /><i /></span>
           </div>
         </Section>
         <Section title="Sidebar Style" className="hide-sm" dirty={s.variant !== 'inset'} reset={() => s.setVariant('inset')}>
@@ -124,13 +119,13 @@ export function Dialogs() {
       <Modal name="search" label="Search"><Search /></Modal>
       <Modal name="appearance" label="Appearance" className="sheet"><Appearance /></Modal>
       <Modal name="rename" label="Rename project">
-        <Form title="Rename project" onSubmit={(e) => done(e, () => rename(String(new FormData(e.currentTarget).get('title'))))}>
+        <Form title="Rename Project" desc="Give this question collection a distinct name." onSubmit={(e) => done(e, () => rename(String(new FormData(e.currentTarget).get('title'))))}>
           <input name="title" autoFocus required defaultValue={project?.title} onFocus={(e) => e.target.select()} aria-label="Project name" />
         </Form>
       </Modal>
       <Modal name="delete" label="Delete project">
-        <Form title="Delete project" onSubmit={(e) => done(e, remove)}>
-          <p>Delete “{project?.title}” and all its questions from this browser? This cannot be undone.</p>
+        <Form title="Delete Project" onSubmit={(e) => done(e, remove)}>
+          <p>Are you sure you want to delete &quot;{project?.title}&quot;? This will remove all questions and cached exports from offline storage.</p>
         </Form>
       </Modal>
     </>

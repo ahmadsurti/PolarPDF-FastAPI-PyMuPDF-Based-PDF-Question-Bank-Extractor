@@ -25,7 +25,7 @@ const Card = memo(function Card({ q, query }: { q: Question; query: string }) {
   const showAnswers = useStudio((s) => s.showAnswers)
   const shown = useStudio((s) => s.showAnswers || s.revealed.has(id))
   const edit = useStudio((s) => s.edit)
-  const attempt = useStudio((s) => s.quiz[id])
+  const attempt = useStudio((s) => (s.picks ? s.quiz[id] : undefined)) // "My Picks" off hides your marks without deleting them
   const st = useStudio.getState
   const editable = edit ? 'plaintext-only' : undefined
   const commit = (current: string | null | undefined, text: string, change: (t: string) => Partial<Question>, msg: string) => {
@@ -56,7 +56,7 @@ const Card = memo(function Card({ q, query }: { q: Question; query: string }) {
           className={`stem${edit ? ' editable' : ''}`}
           contentEditable={editable}
           suppressContentEditableWarning
-          data-placeholder="Type the question…"
+          data-placeholder="Click here to type / add question text…"
           onKeyDown={blurOnEsc}
           onBlur={(e) => edit && commit(q.question, e.currentTarget.innerText, (question) => ({ question }), `Updated Q${q.sr_no}`)}
         >
@@ -73,11 +73,12 @@ const Card = memo(function Card({ q, query }: { q: Question; query: string }) {
           {LETTERS.map((l) => {
             const text = q.options?.[l] ?? ''
             const right = l === q.correct_option
-            const state = shown ? (right ? 'right' : '') : attempt ? (attempt === l ? (right ? 'right' : 'wrong') : right ? 'hint' : '') : ''
-            const tap = () => !shown && !edit && st().answer(id, l)
+            const mine = attempt === l
+            const state = mine ? (right ? 'right' : 'wrong') : right && (shown || attempt) ? (shown ? 'right' : 'hint') : ''
+            const tap = () => !edit && st().answer(id, l)
             return (
               <div key={l} className={`opt ${state}`} role={edit ? undefined : 'button'} tabIndex={edit ? undefined : 0}
-                aria-disabled={shown || undefined} onClick={tap} onKeyDown={onActivate(tap)}>
+                aria-disabled={edit || undefined} aria-pressed={edit ? undefined : mine} onClick={tap} onKeyDown={onActivate(tap)}>
                 <b>{l}</b>
                 <span
                   contentEditable={editable}
@@ -89,6 +90,7 @@ const Card = memo(function Card({ q, query }: { q: Question; query: string }) {
                 >
                   {edit ? text : <Rich text={text} query={query} />}
                 </span>
+                {mine && !edit && <i className="tick" title="Your answer"><Icon name="check" size={14} /></i>}
               </div>
             )
           })}
@@ -190,7 +192,7 @@ export function Stream() {
   if (!items.length)
     return (
       <div className="empty">
-        <p>No questions match this view.</p>
+        <p>No matching questions found for this filter.</p>
         <button className="link" onClick={() => { const s = useStudio.getState(); s.setQuery(''); s.setFilter('all'); s.setUnit('all') }}>Reset filters</button>
       </div>
     )

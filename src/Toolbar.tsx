@@ -11,6 +11,7 @@ export function Toolbar() {
   const s = useStudio()
   const project = active(s)
   const input = useRef<HTMLInputElement>(null)
+  const n = Object.keys(s.quiz).length
   const query = useDeferredValue(s.query) // typing stays instant; the heavy filter render catches up
 
   const counts = useMemo(() => {
@@ -30,6 +31,9 @@ export function Toolbar() {
         </div>
         <div className="switches">
           <label><span>Show Answers</span><span className="sw"><input type="checkbox" role="switch" checked={s.showAnswers} onChange={(e) => s.setShowAnswers(e.target.checked)} /><i /></span></label>
+          <hr />
+          <label><span>My Picks</span><span className="sw"><input type="checkbox" role="switch" checked={s.picks} onChange={(e) => s.setPicks(e.target.checked)} /><i /></span></label>
+          {n > 0 && <button className="ib sm" onClick={s.clearPicks} aria-label={`Clear my ${n} answers`} title={`Clear my ${n} answer${n === 1 ? '' : 's'}`}><Icon name="reset" size={14} /></button>}
           <hr />
           <label><span>Edit Mode</span><span className="sw"><input type="checkbox" role="switch" checked={s.edit} onChange={(e) => s.setEdit(e.target.checked)} /><i /></span></label>
         </div>
@@ -67,10 +71,10 @@ export function Toolbar() {
 }
 
 const FORMATS = {
-  structured: (id: string, data: Parameters<typeof flat>[0]) => ({ text: JSON.stringify(data, null, 2), name: `${id}_structured.json`, type: 'application/json', title: 'Structured JSON' }),
-  flat: (id: string, data: Parameters<typeof flat>[0]) => ({ text: JSON.stringify(flat(data), null, 2), name: `${id}_flat.json`, type: 'application/json', title: 'Flat question array' }),
-  markdown: (id: string, data: Parameters<typeof flat>[0]) => ({ text: toMarkdown(data), name: `${id}.md`, type: 'text/markdown', title: 'Markdown' }),
-  csv: (id: string, data: Parameters<typeof flat>[0]) => ({ text: toCSV(data), name: `${id}.csv`, type: 'text/csv', title: 'CSV' }),
+  structured: (id: string, data: Parameters<typeof flat>[0]) => ({ text: JSON.stringify(data, null, 2), name: `${id}_structured.json`, type: 'application/json', title: 'Structured JSON Representation' }),
+  flat: (id: string, data: Parameters<typeof flat>[0]) => ({ text: JSON.stringify(flat(data), null, 2), name: `${id}_flat.json`, type: 'application/json', title: 'Flat Question Array (Denormalized)' }),
+  markdown: (id: string, data: Parameters<typeof flat>[0]) => ({ text: toMarkdown(data), name: `${id}.md`, type: 'text/markdown', title: 'Markdown Documentation Export' }),
+  csv: (id: string, data: Parameters<typeof flat>[0]) => ({ text: toCSV(data), name: `${id}.csv`, type: 'text/csv', title: 'Comma Separated Values (CSV)' }),
 }
 const CAP = 40000
 
@@ -85,18 +89,18 @@ export function CodeView({ tab }: { tab: Exclude<Tab, 'stream'> }) {
     const t = out?.text.replace(/data:image\/png;base64,[A-Za-z0-9+/=]{80,}/g, (m) => `${m.slice(0, 30)}…[${m.length >> 10} KB]`)
     return t && t.length > CAP ? `${t.slice(0, CAP)}\n\n… preview truncated — Copy or Download for the full ${(t.length / 1024).toFixed(0)} KB` : t
   }, [out])
-  if (!out || preview === undefined) return <p className="empty">No question bank loaded. Drop a PDF or JSON file to begin.</p>
+  if (!out || preview === undefined) return <p className="empty">No project loaded.</p>
 
   return (
     <section className="code">
       <header>
         <strong>{out.title}</strong>
-        <small>{(out.text.length / 1024).toFixed(0)} KB</small>
-        <button className="btn" onClick={() => navigator.clipboard.writeText(out.text).then(() => say(`Copied ${out.title}`), () => say('Clipboard unavailable', true))}>
+        <small>({out.text.length.toLocaleString()} bytes)</small>
+        <button className="btn" onClick={() => navigator.clipboard.writeText(out.text).then(() => say(`Copied ${tab.toUpperCase()} to clipboard`), () => say('Clipboard unavailable', true))}>
           <Icon name="copy" size={14} /> Copy
         </button>
         <button className="btn primary" onClick={() => { download(out.name, out.text, out.type); say(`Downloaded ${out.name}`) }}>
-          <Icon name="download" size={14} /> Download
+          <Icon name="download" size={14} /> Export File
         </button>
       </header>
       <pre tabIndex={0}>{preview}</pre>
